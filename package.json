@@ -1,0 +1,39 @@
+{
+  "name": "cripto-cartera-app",
+  "productName": "Cripto Cartera",
+  "version": "1.0.14",
+  "private": true,
+  "description": "Cripto Cartera: gestor de carteras cripto con FIFO (Android / escritorio / navegador), sin servidor.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "android:sync": "pnpm run build && cap sync android",
+    "android:run": "pnpm run build && cap run android",
+    "android:apk": "pnpm run build && cap sync android && cd android && .\\gradlew.bat assembleDebug",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:exe": "tauri build"
+  },
+  "dependencies": {
+    "@aparajita/capacitor-biometric-auth": "^9.1.2",
+    "@capacitor/android": "^7.6.9",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.9",
+    "@capacitor/filesystem": "^7.1.8",
+    "@capacitor/share": "^7.0.4",
+    "sql.js": "^1.14.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.9",
+    "@tauri-apps/cli": "^2.12.2",
+    "@types/sql.js": "^1.4.11",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.3",
+    "vitest": "^3.2.7"
+  },
+  "author": "Cripto Cartera"
+}

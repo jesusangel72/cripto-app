@@ -1,0 +1,29 @@
+[package]
+name = "cripto-cartera"
+version = "1.0.14"
+description = "Cripto Cartera: gestor de carteras cripto con FIFO"
+edition = "2021"
+rust-version = "1.77.2"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+
+[target.'cfg(windows)'.dependencies]
+# Windows Hello (mismas versiones que usa Tauri, para no compilar dos)
+windows = { version = "0.61", features = [
+  "Foundation",
+  "Security_Credentials_UI",
+  "Win32_Foundation",
+  "Win32_System_WinRT",
+] }
+windows-future = "0.2"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

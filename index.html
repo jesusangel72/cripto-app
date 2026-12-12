@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f17" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f5f9" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<script>
+  // Tema elegido en Ajustes (claro/oscuro), antes de pintar para evitar un destello; sin elegir = el del sistema
+  try {
+    var tema = localStorage.getItem('cripto-tema');
+    if (tema === 'claro' || tema === 'oscuro') document.documentElement.dataset.tema = tema;
+  } catch (e) { /* sin almacenamiento */ }
+</script>
+<title>Cripto Cartera</title>
+<link rel="icon" type="image/png" href="./icono.png">
+</head>
+<body>
+<div id="app"><div class="arranque">Cargando…</div></div>
+<script>
+  // Abierta con doble clic (file://): el navegador bloquea los módulos y el motor SQLite
+  if (location.protocol === 'file:') {
+    document.getElementById('app').innerHTML = '<div style="max-width:560px;margin:15vh auto;padding:0 16px;'
+      + 'font-family:Segoe UI,system-ui,sans-serif;color:#e7ecf5;line-height:1.5">'
+      + '<h2>Esta app no se puede abrir como archivo</h2>'
+      + '<p>Ábrela a través de un servidor web, por ejemplo con XAMPP:</p>'
+      + '<p><b style="color:#6da0ff">http://localhost/cripto-app/dist/</b></p>'
+      + '<p style="color:#8b98b3">O, para desarrollar, ejecuta <code>npm run dev</code> y abre http://localhost:5173</p></div>';
+    document.body.style.background = '#0b0f17';
+  }
+</script>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
