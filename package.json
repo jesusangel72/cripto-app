@@ -1,9 +1,9 @@
 {
   "name": "cripto-cartera-app",
-  "productName": "Cripto Cartera",
+  "productName": "Cripto Cartera Fiscal FIFO",
   "version": "1.0.14",
   "private": true,
-  "description": "Cripto Cartera: gestor de carteras cripto con FIFO (Android / escritorio / navegador), sin servidor.",
+  "description": "Cripto Cartera Fiscal FIFO: gestor de carteras cripto con FIFO (Android / escritorio / navegador), sin servidor.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -35,5 +35,5 @@
     "vite": "^6.4.3",
     "vitest": "^3.2.7"
   },
-  "author": "Cripto Cartera"
+  "author": "Cripto Cartera Fiscal FIFO"
 }

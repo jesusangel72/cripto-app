@@ -1,4 +1,4 @@
-# Cripto Cartera · App (Android / navegador / escritorio)
+# Cripto Cartera Fiscal FIFO · App (Android / navegador / escritorio)
 
 Versión **sin servidor** del gestor de carteras cripto con FIFO. Es un port de la versión
 PHP (`../cripto`, que sigue intacta) a **TypeScript + SQLite (sql.js/WASM) + Capacitor**.

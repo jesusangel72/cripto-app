@@ -109,7 +109,7 @@ function cabecera(nombreRuta: string): string {
 
   return `<header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="#/"><img class="brand-icon" src="icono.png" alt="" width="30" height="30"><span class="brand-txt">Cripto Cartera</span></a>
+    <a class="brand" href="#/"><img class="brand-icon" src="icono.png" alt="" width="30" height="30"><span class="brand-txt">Cripto Cartera Fiscal FIFO</span></a>
     ${selector}
     <nav class="nav">${nav}</nav>
     <span class="moneda-switch" title="Moneda de visualización">
@@ -186,7 +186,7 @@ async function pintar(mantenerScroll = false): Promise<void> {
     + `<main class="wrap"><div class="page-head"><h1>${e(pagina.titulo)}</h1>`
     + (pagina.subtitulo ? `<p class="muted">${e(pagina.subtitulo)}</p>` : '')
     + `</div>${pagina.html}</main>` + PIE;
-  document.title = pagina.titulo + ' · Cripto Cartera';
+  document.title = pagina.titulo + ' · Cripto Cartera Fiscal FIFO';
   montarCabecera();
   const main = app.querySelector('main') as HTMLElement;
   limpieza = pagina.montar?.(main) ?? null;

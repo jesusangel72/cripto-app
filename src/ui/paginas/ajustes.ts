@@ -106,7 +106,7 @@ function montarSeguridad(raiz: HTMLElement, avisar: (msg: string, error?: boolea
     }
   });
   chkHuella.addEventListener('change', async () => {
-    if (chkHuella.checked && !(await pedirHuella(esNativo ? 'Confirma tu huella para activarla' : 'Confirma tu identidad para activar Windows Hello en Cripto Cartera'))) {
+    if (chkHuella.checked && !(await pedirHuella(esNativo ? 'Confirma tu huella para activarla' : 'Confirma tu identidad para activar Windows Hello en Cripto Cartera Fiscal FIFO'))) {
       chkHuella.checked = false;
       avisar('No se pudo verificar ' + nombreBiometria + ': no se ha activado.' + (ultimoErrorHuella ? ' (' + ultimoErrorHuella + ')' : ''), true);
       return;
@@ -208,7 +208,7 @@ export async function paginaAjustes(): Promise<Pagina> {
 
 <section class="panel">
   <h2>Acerca de</h2>
-  <p class="muted small">Cripto Cartera ${e(__APP_VERSION__)} · ${escritorio ? 'escritorio' : esNativo ? 'app nativa' : 'navegador'} · SQLite local.
+  <p class="muted small">Cripto Cartera Fiscal FIFO ${e(__APP_VERSION__)} · ${escritorio ? 'escritorio' : esNativo ? 'app nativa' : 'navegador'} · SQLite local.
   Precios: API pública de Binance. Sin servidor ni cuentas: nada sale del dispositivo salvo las consultas
   de precios y de las direcciones públicas que sincronices.</p>
 </section>`;

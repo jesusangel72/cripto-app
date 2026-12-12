@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'es.criptocartera.app',
-  appName: 'Cripto Cartera',
+  appName: 'Cripto Cartera Fiscal FIFO',
   webDir: 'dist',
   plugins: {
     // Las peticiones HTTP de la app salen por la pila nativa de Android:

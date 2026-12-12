@@ -104,7 +104,7 @@ fn bd_ruta(rutas: State<Rutas>) -> String {
 #[tauri::command]
 fn bd_mostrar(rutas: State<Rutas>) {
     // Explorer es quisquilloso: si el argumento entero acaba entrecomillado
-    // (ruta con espacios, p. ej. «…\AppData\Local\Cripto Cartera\…»), no
+    // (ruta con espacios, p. ej. «…\AppData\Local\Cripto Cartera Fiscal FIFO\…»), no
     // reconoce el verbo /select y abre su carpeta por defecto (Documentos).
     // Hay que montar la línea de comandos a mano: /select, fuera de las
     // comillas y la ruta dentro.
@@ -256,7 +256,7 @@ fn main() {
             app.manage(Cierre::default());
 
             tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::default())
-                .title("Cripto Cartera")
+                .title("Cripto Cartera Fiscal FIFO")
                 .inner_size(1400.0, 900.0)
                 .min_inner_size(380.0, 500.0)
                 .center()

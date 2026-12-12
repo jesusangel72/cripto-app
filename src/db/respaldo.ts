@@ -48,7 +48,7 @@ export function exportarRespaldo(): Respaldo {
 export function importarRespaldo(datos: unknown): Record<string, number> {
   const r = datos as Respaldo;
   if (!r || typeof r !== 'object' || r.formato !== FORMATO_RESPALDO || typeof r.tablas !== 'object') {
-    throw new Error('El archivo no es una copia de seguridad de Cripto Cartera.');
+    throw new Error('El archivo no es una copia de seguridad de Cripto Cartera Fiscal FIFO.');
   }
   for (const t of ['carteras', 'coins', 'operations', 'sale_lots']) {
     if (!Array.isArray(r.tablas[t])) {

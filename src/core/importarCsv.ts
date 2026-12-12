@@ -308,7 +308,7 @@ export async function importarCsv(texto: string): Promise<ResultadoCsv> {
 /** CSV de ejemplo (con las instrucciones como comentarios #, que se ignoran al importar). */
 export function csvEjemplo(): string {
   return '\uFEFF' + [
-    '# Ejemplo de importación de movimientos para Cripto Cartera.',
+    '# Ejemplo de importación de movimientos para Cripto Cartera Fiscal FIFO.',
     '# Las líneas que empiezan por # se ignoran: puedes borrarlas.',
     '# fecha: AAAA-MM-DD HH:MM o DD/MM/AAAA HH:MM (hora local; sin hora = 00:00).',
     '# moneda: símbolo tal como aparece en Monedas (BTC, ETH, SOL...).',

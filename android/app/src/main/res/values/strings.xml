@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Cripto Cartera</string>
-    <string name="title_activity_main">Cripto Cartera</string>
+    <string name="app_name">Cripto Cartera Fiscal FIFO</string>
+    <string name="title_activity_main">Cripto Cartera Fiscal FIFO</string>
     <string name="package_name">es.criptocartera.app</string>
     <string name="custom_url_scheme">es.criptocartera.app</string>
 </resources>

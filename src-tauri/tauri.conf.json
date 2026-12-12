@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Cripto Cartera",
+  "productName": "Cripto Cartera Fiscal FIFO",
   "version": "1.0.14",
   "identifier": "es.criptocartera.app",
   "build": {
@@ -26,7 +26,8 @@
     ],
     "windows": {
       "wix": {
-        "language": "es-ES"
+        "language": "es-ES",
+        "upgradeCode": "CA806A7A-6789-54D2-8391-123AC0B3CA91"
       },
       "nsis": {
         "languages": ["Spanish"],

@@ -1,7 +1,7 @@
 [package]
 name = "cripto-cartera"
 version = "1.0.14"
-description = "Cripto Cartera: gestor de carteras cripto con FIFO"
+description = "Cripto Cartera Fiscal FIFO: gestor de carteras cripto con FIFO"
 edition = "2021"
 rust-version = "1.77.2"
 

@@ -61,7 +61,7 @@ export async function huellaDisponible(): Promise<boolean> {
 }
 
 /** Pide la huella. true si se reconoce; false si se cancela o falla. */
-export async function pedirHuella(motivo = 'Desbloquear Cripto Cartera'): Promise<boolean> {
+export async function pedirHuella(motivo = 'Desbloquear Cripto Cartera Fiscal FIFO'): Promise<boolean> {
   if (hayHello && escritorio?.helloVerificar) {
     autenticando = true;
     try {
@@ -115,7 +115,7 @@ function mostrar(): Promise<void> {
     const huella = biometriaSoportada && huellaActivada();
     capa.innerHTML = `
       <div class="bloqueo-caja">
-        <div class="bloqueo-marca"><img class="brand-icon" src="icono.png" alt="" width="30" height="30"> Cripto Cartera</div>
+        <div class="bloqueo-marca"><img class="brand-icon" src="icono.png" alt="" width="30" height="30"> Cripto Cartera Fiscal FIFO</div>
         <p class="bloqueo-titulo">Introduce tu PIN</p>
         <div class="bloqueo-puntos" aria-live="polite"></div>
         <p class="bloqueo-error" role="alert"></p>
