@@ -1,7 +1,7 @@
 /** Resumen fiscal: ganancias y pérdidas patrimoniales por año natural (port de fiscal.php). */
 import { fechaCorta, hoyYmd } from '../../core/fechas';
 import { beneficioFiscalVenta, beneficioLote } from '../../core/fifo';
-import { aniosConActividad, creditosFiscales, csvFiscal, guardarCreditoFiscal, resultadosAnteriores, resumenFiscal, saldoFinAnio, type OpFiscal } from '../../core/fiscal';
+import { aniosConActividad, cantidadConSigno, creditosFiscales, csvFiscal, guardarCreditoFiscal, resultadosAnteriores, resumenFiscal, saldoFinAnio, type OpFiscal } from '../../core/fiscal';
 import { estado } from '../../core/estado';
 import { claseSigno, e, fmtCantidad, fmtDinero, fmtDineroSigno, fmtPrecioOperacion, numberFormat } from '../../core/formato';
 import { numeroCsv } from '../../core/importarCsv';
@@ -204,7 +204,7 @@ async function construirPaginaFiscal(ruta: Ruta): Promise<Pagina> {
         subVentas += importe;
         subPl += bene;
         subFees += Number(o.fees) / fOp;
-      } else {
+      } else if (o.type !== 'TRANSFER') {
         subCompras += importe + Number(o.fees) / fOp;
       }
       let html = `<tr>
@@ -212,9 +212,9 @@ async function construirPaginaFiscal(ruta: Ruta): Promise<Pagina> {
         <td class="muted">${e(o.cartera)}</td>
         <td class="muted">${e(o.symbol)}</td>
         <td><span class="badge ${esVenta ? 'badge-sell' : o.type === 'TRANSFER' ? 'badge-transfer' : 'badge-buy'}">${esVenta ? 'VENTA' : o.type === 'TRANSFER' ? 'TRANSFERENCIA' : 'COMPRA'}</span></td>
-        <td class="num">${fmtCantidad(o.quantity)}</td>
-        <td class="num"${tc}>${fmtPrecioOperacion(Number(o.unit_price) / fOp)}</td>
-        <td class="num"${tc}>${fmtDinero(importe)}</td>
+        <td class="num">${fmtCantidad(cantidadConSigno(o))}</td>
+        <td class="num"${tc}>${o.type === 'TRANSFER' ? '—' : fmtPrecioOperacion(Number(o.unit_price) / fOp)}</td>
+        <td class="num"${tc}>${o.type === 'TRANSFER' ? '—' : fmtDinero(importe)}</td>
         <td class="num muted"${tc}>${Number(o.fees) > 0 ? fmtDinero(Number(o.fees) / fOp) : '—'}</td>
         <td class="num">${esVenta ? `<b class="${claseSigno(bene)}">${fmtDineroSigno(bene)}</b>` : '—'}</td>
         <td class="muted small">${o.external_ref !== null ? `<span class="badge badge-import" title="${e(o.external_ref)}">⤓ Importada</span> ` : ''}${e(o.notes ?? '')}</td>

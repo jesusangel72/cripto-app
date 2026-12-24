@@ -78,15 +78,27 @@ describe('Evolución de la cartera', () => {
     const serie = calcularSerie(ops, ['2024-12-31', '2025-01-01', '2025-01-02', '2025-01-03', '2025-01-04'],
       (par, fecha) => precios[par + '|' + fecha] ?? null, () => 1, () => 1);
 
-    expect(serie[0]).toEqual({ fecha: '2024-12-31', valor: 0, invertido: 0 });
+    expect(serie[0]).toEqual({ fecha: '2024-12-31', valor: 0, invertido: 0, aportado: 0 });
     expect(serie[1].valor).toBeCloseTo(110, 8);
     expect(serie[1].invertido).toBeCloseTo(102, 8);
     expect(serie[2].valor).toBeCloseTo(2 * 210, 8);
     expect(serie[2].invertido).toBeCloseTo(102 + 204, 8);
     // Tras vender 1,5 (FIFO): quedan 0,5 del 2.º lote (coste 0,5×200 + 4×0,5) + 2 ETH transferidos (2×10)
     expect(serie[3].invertido).toBeCloseTo(100 + 2 + 20, 8);
+    // Aportado: 102 + 204 pagados − 449 cobrados (1,5×300 − 1) + 20 de la entrada externa
+    expect(serie[3].aportado).toBeCloseTo(102 + 204 - 449 + 20, 8);
     expect(serie[3].valor).toBeCloseTo(0.5 * 310 + 2 * 12, 8);
     expect(serie[4].valor).toBeCloseTo(0.5 * 310 + 2 * 15, 8);
+  });
+
+  it('en «Todas», cada cartera vende sus propios lotes, no los más antiguos del conjunto', () => {
+    const ops = [
+      { ...op('BUY', 1, 100, 0, '2025-01-01 10:00:00'), cartera_id: 1 },
+      { ...op('BUY', 1, 200, 0, '2025-01-02 10:00:00'), cartera_id: 2 },
+      { ...op('SELL', 1, 300, 0, '2025-01-03 10:00:00'), cartera_id: 2 },
+    ];
+    const serie = calcularSerie(ops, ['2025-01-03'], () => 300, () => 1, () => 1);
+    expect(serie[0].invertido).toBeCloseTo(100, 8); // queda el lote de la cartera 1
   });
 
   it('convierte a la moneda de visualización con el cambio de cada fecha', () => {

@@ -57,6 +57,9 @@ function el<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, 
   return n;
 }
 
+/** Series ocultadas desde la leyenda: se recuerdan al cambiar de periodo (el gráfico se vuelve a montar). */
+const ocultas = new Set<string>();
+
 /** Monta el gráfico en `caja` y devuelve la función de limpieza. */
 export function montarGrafico(caja: HTMLElement, o: OpcionesGrafico): () => void {
   caja.classList.add('grafico');
@@ -65,8 +68,23 @@ export function montarGrafico(caja: HTMLElement, o: OpcionesGrafico): () => void
   // Leyenda (siempre, con ≥ 2 series): la clave imita la marca (línea o discontinua)
   const leyenda = document.createElement('div');
   leyenda.className = 'grafico-leyenda';
+  const visibles = () => {
+    const v = o.series.filter(s => !ocultas.has(s.nombre));
+    return v.length ? v : o.series;
+  };
   for (const s of o.series) {
-    const item = document.createElement('span');
+    // Con varias series, cada entrada es un botón que la quita o la muestra
+    const item = document.createElement(o.series.length > 1 ? 'button' : 'span');
+    if (item instanceof HTMLButtonElement) {
+      item.type = 'button';
+      item.setAttribute('aria-pressed', String(!ocultas.has(s.nombre)));
+      item.addEventListener('click', () => {
+        if (ocultas.has(s.nombre)) ocultas.delete(s.nombre);
+        else if (visibles().length > 1) ocultas.add(s.nombre); // siempre queda al menos una
+        item.setAttribute('aria-pressed', String(!ocultas.has(s.nombre)));
+        dibujar();
+      });
+    }
     const clave = document.createElement('span');
     clave.className = 'grafico-clave' + (s.discontinua ? ' discontinua' : '');
     clave.style.borderColor = s.color;
@@ -130,7 +148,8 @@ export function montarGrafico(caja: HTMLElement, o: OpcionesGrafico): () => void
     const ancho = Math.max(280, Math.round(lienzo.clientWidth || 600));
     const w = ancho - M.izquierda - M.derecha;
     const h = ALTO - M.arriba - M.abajo;
-    const todos = o.series.flatMap(s => s.valores);
+    const series = visibles();
+    const todos = series.flatMap(s => s.valores);
     let min = Math.min(...todos);
     let max = Math.max(...todos);
     const holgura = (max - min) * 0.08 || Math.abs(max) * 0.05 || 1;
@@ -163,7 +182,7 @@ export function montarGrafico(caja: HTMLElement, o: OpcionesGrafico): () => void
       nuevo.append(t);
     }
     // Series
-    for (const s of o.series) {
+    for (const s of series) {
       const d = s.valores.map((v, i) => (i ? 'L' : 'M') + xDe(i).toFixed(1) + ' ' + yDe(v).toFixed(1)).join(' ');
       if (s.area && n > 1) {
         nuevo.append(el('path', {
@@ -178,13 +197,13 @@ export function montarGrafico(caja: HTMLElement, o: OpcionesGrafico): () => void
     }
     cruceta = el('line', { y1: M.arriba, y2: M.arriba + h, class: 'grafico-cruceta', visibility: 'hidden' });
     nuevo.append(cruceta);
-    puntos = o.series.map(s => {
+    puntos = series.map(s => {
       const c = el('circle', { r: 4.5, fill: s.color, stroke: 'var(--panel)', 'stroke-width': 2, visibility: 'hidden' });
       nuevo.append(c);
       return c;
     });
     // Guarda la posición Y de cada punto para el marcador
-    puntos.forEach((c, k) => (c.dataset.ys = o.series[k].valores.map(v => yDe(v).toFixed(1)).join(',')));
+    puntos.forEach((c, k) => (c.dataset.ys = series[k].valores.map(v => yDe(v).toFixed(1)).join(',')));
 
     if (svg) svg.replaceWith(nuevo);
     else lienzo.prepend(nuevo);
@@ -227,7 +246,7 @@ export function montarGrafico(caja: HTMLElement, o: OpcionesGrafico): () => void
       r.append(k, b, s);
       tip.append(r);
     };
-    for (const s of o.series) fila(o.formato(s.valores[actual]), s.nombre, s.color);
+    for (const s of visibles()) fila(o.formato(s.valores[actual]), s.nombre, s.color);
     for (const x of o.extraTooltip?.(actual) ?? []) fila(x.valor, x.etiqueta, undefined, x.clase);
     tip.hidden = false;
     const izq = x + 12 + tip.offsetWidth > lienzo.clientWidth ? x - 12 - tip.offsetWidth : x + 12;

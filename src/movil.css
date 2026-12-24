@@ -178,7 +178,9 @@ body.tab-bar .toasts {
 @media (prefers-reduced-motion: reduce) { .temblor { animation: none; } }
 /* Gráfico de evolución de la cartera */
 .grafico-leyenda { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
-.grafico-leyenda > span { display: inline-flex; align-items: center; gap: 8px; }
+.grafico-leyenda > * { display: inline-flex; align-items: center; gap: 8px; }
+.grafico-leyenda > button { background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; }
+.grafico-leyenda > button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
 .grafico-clave { display: inline-block; width: 18px; border-top: 2px solid; }
 .grafico-clave.discontinua { border-top-style: dashed; }
 .grafico-clave.corta { width: 12px; }

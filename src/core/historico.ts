@@ -20,9 +20,13 @@ export interface PuntoCartera {
   fecha: string;
   valor: number;
   invertido: number;
+  /** Dinero puesto de verdad: compras − cobros de ventas (negativo si ya se ha sacado más de lo metido). */
+  aportado: number;
 }
 
 export interface OpHistorico {
+  /** Cartera de la fila: en la vista «Todas» cada cartera conserva sus propios lotes. */
+  cartera_id?: number;
   coin_id: number;
   par: string;
   type: TipoOp;
@@ -67,15 +71,17 @@ export function calcularSerie(
   factorDia: (fecha: string) => number,
   factorOp: (fechaOp: string) => number,
 ): PuntoCartera[] {
-  const porMoneda = new Map<number, OpHistorico[]>();
+  const porPosicion = new Map<string, OpHistorico[]>(); // cartera + moneda
   for (const o of ops) {
-    if (!porMoneda.has(o.coin_id)) porMoneda.set(o.coin_id, []);
-    porMoneda.get(o.coin_id)!.push(o);
+    const clave = (o.cartera_id ?? 0) + '|' + o.coin_id;
+    if (!porPosicion.has(clave)) porPosicion.set(clave, []);
+    porPosicion.get(clave)!.push(o);
   }
   const valor = fechas.map(() => 0);
   const invertido = fechas.map(() => 0);
+  const aportado = fechas.map(() => 0);
 
-  for (const lista of porMoneda.values()) {
+  for (const lista of porPosicion.values()) {
     lista.sort((a, b) => (a.operation_date < b.operation_date ? -1 : a.operation_date > b.operation_date ? 1 : 0));
     const par = lista[0].par;
     const lotes: LotePropio[] = [];
@@ -83,6 +89,8 @@ export function calcularSerie(
     let transEur = 0; // traspaso externo: coste histórico (cambio de la fecha del movimiento)
     let i = 0;
     let ultimoPrecio: number | null = null;
+    let neto = 0;
+    const costeActual = () => transEur + resumenPropios(lotes, l => l.factorEur ?? 1).coste;
 
     fechas.forEach((fecha, k) => {
       // Aplica las operaciones hasta el final de ese día
@@ -91,6 +99,15 @@ export function calcularSerie(
         const o = lista[i];
         if (o.propia === false) continue;
         const qn = Number(o.quantity);
+        // Compras y ventas mueven dinero; los traspasos solo llevan consigo el coste de sus lotes
+        const esCompra = o.type === 'BUY' && !o.traspaso;
+        const antes = o.type === 'TRANSFER' || o.traspaso ? costeActual() : null;
+        if (esCompra || o.type === 'SELL') {
+          const importe = esCompra
+            ? qn * Number(o.unit_price) + Number(o.fees)
+            : -(Math.abs(qn) * Number(o.unit_price) - Number(o.fees));
+          neto += importe / (factorOp(o.operation_date) || 1);
+        }
         if (o.type === 'TRANSFER' && !o.traspaso) {
           transQty += qn;
           transEur += (qn * Number(o.unit_price) + Number(o.fees)) / (factorOp(o.operation_date) || 1);
@@ -105,10 +122,12 @@ export function calcularSerie(
             factorEur: factorOp(o.operation_date) || undefined,
           });
         }
+        if (antes !== null) neto += costeActual() - antes;
       }
       const propios = resumenPropios(lotes, l => l.factorEur ?? 1);
       const qty = transQty + propios.qty;
       const costeEur = transEur + propios.coste;
+      aportado[k] += neto; // antes del corte: una moneda vendida entera sigue contando
       if (qty <= FIFO_EPSILON) return;
       const p = precio(par, fecha);
       if (p !== null && p > 0) ultimoPrecio = p;
@@ -118,7 +137,7 @@ export function calcularSerie(
       invertido[k] += costeEur;
     });
   }
-  return fechas.map((fecha, k) => ({ fecha, valor: valor[k], invertido: invertido[k] }));
+  return fechas.map((fecha, k) => ({ fecha, valor: valor[k], invertido: invertido[k], aportado: aportado[k] }));
 }
 
 /** Serie de la cartera para el periodo, en la moneda de visualización. El último punto (hoy) usa el precio actual. carteraId 0 = agregado de todas. */
@@ -130,12 +149,12 @@ export async function serieCartera(carteraId: number, periodo: PeriodoCartera): 
   //  - lotes de una entrada externa: sus filas de compra no cuentan (propia = false) y llegan, además, como
   //    filas de traspaso el día de la entrada.
   // carteraId 0 = vista agregada de TODAS las carteras: sin filtro por cartera y `propia` ya no
-  // depende de la cartera; los traspasos entre carteras propias se compensan solos (salida en
-  // origen + compras hijas en destino).
+  // depende de la cartera. Los lotes NO se mezclan: cada cartera calcula los suyos (como las tarjetas)
+  // y la serie es la suma; un traspaso sale de la de origen y entra en la de destino.
   const todas = carteraId === 0;
   const ops = q<Omit<OpHistorico, 'propia' | 'traspaso'> & { last_price: number | null; propia: number; traspaso: number }>(
     `SELECT * FROM (
-       SELECT o.coin_id, c.binance_pair AS par, c.last_price,
+       SELECT o.cartera_id, o.coin_id, c.binance_pair AS par, c.last_price,
               CASE WHEN t.cartera_destino_id IS NOT NULL THEN 'TRANSFER' ELSE o.type END AS type,
               o.quantity, o.unit_price, o.fees,
               CASE WHEN t.cartera_destino_id IS NOT NULL THEN t.operation_date ELSE o.operation_date END AS operation_date,
@@ -148,7 +167,7 @@ export async function serieCartera(carteraId: number, periodo: PeriodoCartera): 
        LEFT JOIN operations t ON t.id = o.transfer_id
        ${todas ? '' : 'WHERE o.cartera_id = ?'}
        UNION ALL
-       SELECT o.coin_id, c.binance_pair, c.last_price, 'TRANSFER', o.quantity, o.unit_price, o.fees, t.operation_date, 1, 1, o.id
+       SELECT o.cartera_id, o.coin_id, c.binance_pair, c.last_price, 'TRANSFER', o.quantity, o.unit_price, o.fees, t.operation_date, 1, 1, o.id
        FROM operations o JOIN coins c ON c.id = o.coin_id
        JOIN operations t ON t.id = o.transfer_id AND t.cartera_destino_id IS NULL
        WHERE ${todas ? '' : 'o.cartera_id = ? AND '}o.type = 'BUY'

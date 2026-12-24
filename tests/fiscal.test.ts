@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  cantidadDisponible, desgloseBeneficioDivisa, beneficioFiscalVenta, lotesDeVentas, obtenerPosicion, recalcularFifo, recalcularTodo, registrarCompra, registrarVenta, simularVenta, sincronizarModoFifo,
+  cantidadDisponible, desgloseBeneficioDivisa, beneficioFiscalVenta, lotesDeVentas, obtenerPosicion, recalcularFifo, recalcularTodo, registrarCompra, registrarTransferenciaCartera, registrarVenta, simularVenta, sincronizarModoFifo,
 } from '../src/core/fifo';
-import { resumenFiscal, saldoFinAnio } from '../src/core/fiscal';
+import { cantidadConSigno, csvFiscal, resumenFiscal, saldoFinAnio } from '../src/core/fiscal';
 import { calcularSerie } from '../src/core/historico';
 import { carteraActual, cambiarMoneda } from '../src/core/preferencias';
 import { guardarAjuste } from '../src/db/ajustes';
@@ -133,5 +133,18 @@ describe('FIFO global', () => {
     expect(s.monedas).toEqual([{ symbol: 'BTC', cantidad: 1.5, valorEur: 135000 }]);
     expect(s.totalEur).toBe(135000);
     expect(s.sinPrecio).toEqual([]);
+  });
+
+  it('traspaso: se lista salida y entrada con signo, las cantidades cuadran y no cuenta como compra', async () => {
+    registrarTransferenciaCartera(a, b, btc, 0.4, '2025-07-01 10:00:00', 0);
+    const r = resumenFiscal(2025);
+    expect(r.ops.map(o => [o.type, o.cartera, cantidadConSigno(o)])).toEqual([
+      ['BUY', 'Exchange', 1], ['SELL', 'Exchange', -0.5], ['TRANSFER', 'Principal', -0.4], ['TRANSFER', 'Exchange', 0.4],
+    ]);
+    expect(r.totales.n_compras).toBe(1);
+    expect(csvFiscal(r)).toContain(';VENTA;-0,5;');
+    // La copia lleva fecha de 2024, pero a 31/12/2024 solo existía la compra original
+    run("INSERT INTO precio_historico (par, fecha, price_usdt, price_eur) VALUES ('BTCUSDT', '2024-12-31', 100000, 90000)");
+    expect((await saldoFinAnio(2024)).monedas[0].cantidad).toBeCloseTo(1, 8);
   });
 });

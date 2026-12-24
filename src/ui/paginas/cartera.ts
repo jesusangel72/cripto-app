@@ -64,9 +64,10 @@ function periodoGuardado(): PeriodoCartera {
   return '1A';
 }
 
-/** Colores validados (dataviz) sobre el fondo oscuro: azul = valor, ámbar = invertido. */
+/** Colores validados (dataviz) sobre el fondo oscuro: azul = valor, ámbar = coste, verde = aportado. */
 const COLOR_VALOR = '#4f8cff';
 const COLOR_INVERTIDO = '#c47f2a';
+const COLOR_APORTADO = '#199e70';
 
 /** Carga y pinta el gráfico de evolución; el selector cambia de periodo sin recargar la página. */
 function montarEvolucionCartera(raiz: HTMLElement, carteraId: number, inicial: PeriodoCartera): () => void {
@@ -112,11 +113,12 @@ function montarEvolucionCartera(raiz: HTMLElement, carteraId: number, inicial: P
     }
     const fmt = (v: number) => fmtDinero(v);
     limpiar = montarGrafico(caja, {
-      etiqueta: 'Evolución del valor de la cartera frente a lo invertido',
+      etiqueta: 'Evolución del valor de la cartera frente a su coste y al dinero aportado',
       fechas: puntos.map(p => p.fecha),
       series: [
         { nombre: 'Valor', color: COLOR_VALOR, valores: puntos.map(p => p.valor), area: true },
-        { nombre: 'Invertido', color: COLOR_INVERTIDO, valores: puntos.map(p => p.invertido), discontinua: true },
+        { nombre: 'Coste (FIFO)', color: COLOR_INVERTIDO, valores: puntos.map(p => p.invertido), discontinua: true },
+        { nombre: 'Aportado neto', color: COLOR_APORTADO, valores: puntos.map(p => p.aportado) },
       ],
       formato: fmt,
       extraTooltip: i => {
@@ -333,9 +335,9 @@ export async function paginaCartera(): Promise<Pagina> {
     </div>
   </div>
   <div id="grafico-evolucion"><div class="esqueleto esqueleto-grafico" aria-label="Cargando gráfico"></div></div>
-  <p class="muted small">Valor diario de la cartera (cierre de Binance de cada día, hoy al precio actual) frente a lo
-    invertido: el coste de lo que sigue en cartera con sus comisiones, valorado al cambio del día de cada compra
-    (criterio de Hacienda), así que no se mueve con el tipo de cambio diario.</p>
+  <p class="muted small">Valor diario de la cartera (cierre de Binance de cada día, hoy al precio actual) frente a dos
+    referencias. Aportado neto: lo pagado en compras menos lo cobrado en ventas, con comisiones. Coste (FIFO): el coste de lo que sigue en cartera con sus comisiones, valorado al cambio del día de cada compra
+    (criterio de Hacienda). Ambas usan el cambio de la fecha de cada operación, así que no se mueven con el tipo de cambio diario.</p>
 </section>`;
 
   const preciosIniciales: Precios = {};

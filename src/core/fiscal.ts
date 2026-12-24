@@ -1,8 +1,8 @@
 /**
  * Resumen fiscal anual (cálculos de fiscal.php): ganancias y pérdidas
  * patrimoniales por moneda, con cada operación convertida con el cambio
- * USD/EUR de su propia fecha. Las TRANSFERENCIAS entre wallets de la misma
- * cartera no se tienen en cuenta. Antes de llamar: prepararCambios().
+ * USD/EUR de su propia fecha. Las TRANSFERENCIAS no cuentan en los cálculos,
+ * pero sí se listan (con signo) para que las cantidades cuadren con el saldo. Antes de llamar: prepararCambios().
  */
 import { q, run } from '../db/sqlite';
 import { obtenerCierreDiario } from './binance';
@@ -62,19 +62,53 @@ export function valorAdquisicion(lotes: LoteVenta[]): number {
 }
 
 export function aniosConActividad(): number[] {
-  return q<{ a: string }>("SELECT DISTINCT substr(operation_date, 1, 4) AS a FROM operations WHERE type IN ('BUY','SELL') ORDER BY a DESC")
+  return q<{ a: string }>("SELECT DISTINCT substr(operation_date, 1, 4) AS a FROM operations WHERE type IN ('BUY','SELL') OR quantity <> 0 ORDER BY a DESC")
     .map(r => parseInt(r.a, 10))
     .filter(a => a > 0);
 }
 
+/** Cantidad con signo para el listado: las ventas restan (los traspasos ya lo guardan). */
+export const cantidadConSigno = (o: Pick<Operacion, 'type' | 'quantity'>): number =>
+  (o.type === 'SELL' ? -1 : 1) * Number(o.quantity);
+
+/**
+ * Movimientos del año. Un traspaso entre carteras guarda en destino una copia de
+ * cada compra (con su fecha original, para el FIFO): esas copias no son compras,
+ * así que se sustituyen por UNA entrada en la fecha del traspaso, frente a la salida.
+ */
+function operacionesDelAnio(anio: number): OpFiscal[] {
+  return q<OpFiscal>(
+    `SELECT * FROM (
+       SELECT o.id, o.cartera_id, o.coin_id, o.type, o.quantity, o.unit_price, o.fees, o.operation_date, o.external_ref,
+              CASE WHEN o.type <> 'TRANSFER' THEN o.notes
+                   WHEN d.nombre IS NOT NULL THEN 'Traspaso a «' || d.nombre || '»' || COALESCE(' · ' || o.notes, '')
+                   ELSE o.notes END AS notes,
+              c.symbol, c.name, car.nombre AS cartera
+       FROM operations o
+       JOIN coins c ON c.id = o.coin_id
+       JOIN carteras car ON car.id = o.cartera_id
+       LEFT JOIN carteras d ON d.id = o.cartera_destino_id
+       LEFT JOIN operations t ON t.id = o.transfer_id
+       WHERE (o.type IN ('BUY','SELL') AND t.cartera_destino_id IS NULL)
+          OR (o.type = 'TRANSFER' AND o.transfer_id IS NULL AND o.quantity <> 0)
+       UNION ALL
+       SELECT MIN(o.id), o.cartera_id, o.coin_id, 'TRANSFER', SUM(o.quantity), t.unit_price, 0, t.operation_date, NULL,
+              'Recibido por traspaso desde «' || orig.nombre || '»',
+              c.symbol, c.name, car.nombre
+       FROM operations o
+       JOIN operations t ON t.id = o.transfer_id AND t.cartera_destino_id IS NOT NULL
+       JOIN coins c ON c.id = o.coin_id
+       JOIN carteras car ON car.id = o.cartera_id
+       JOIN carteras orig ON orig.id = t.cartera_id
+       GROUP BY t.id
+     ) WHERE substr(operation_date, 1, 4) = ?
+     ORDER BY operation_date, id`,
+    [String(anio)],
+  );
+}
+
 export function resumenFiscal(anio: number): ResumenFiscal {
-  const ops = q<OpFiscal>(`SELECT o.*, c.symbol, c.name, car.nombre AS cartera
-             FROM operations o
-             JOIN coins c ON c.id = o.coin_id
-             JOIN carteras car ON car.id = o.cartera_id
-             WHERE substr(o.operation_date, 1, 4) = ?
-               AND o.type IN ('BUY','SELL') -- las transferencias no son hecho imponible
-             ORDER BY o.operation_date ASC, o.id ASC`, [String(anio)]);
+  const ops = operacionesDelAnio(anio);
   const ventas = ops.filter(o => o.type === 'SELL');
   const lotes = lotesDeVentas(ventas.map(o => Number(o.id)));
   // Ventas sin lotes suficientes para cubrir la cantidad vendida
@@ -87,6 +121,7 @@ export function resumenFiscal(anio: number): ResumenFiscal {
   let sumPl = 0;
   const porMoneda = new Map<number, ResumenMoneda>();
   for (const o of ops) {
+    if (o.type === 'TRANSFER') continue; // no son hecho imponible
     const fOp = factorEurFecha(o.operation_date);
     const importe = (Number(o.quantity) * Number(o.unit_price)) / fOp;
     const cid = Number(o.coin_id);
@@ -184,7 +219,8 @@ export async function saldoFinAnio(anio: number): Promise<Saldo721> {
     `SELECT c.symbol, c.binance_pair,
             SUM(CASE o.type WHEN 'SELL' THEN -o.quantity ELSE o.quantity END) AS cantidad
      FROM operations o JOIN coins c ON c.id = o.coin_id
-     WHERE o.operation_date <= ?
+     LEFT JOIN operations t ON t.id = o.transfer_id AND t.cartera_destino_id IS NOT NULL
+     WHERE COALESCE(t.operation_date, o.operation_date) <= ? -- las copias de un traspaso cuentan desde que llegan
      GROUP BY c.id
      HAVING cantidad > ?`,
     [fin + ' 23:59:59', FIFO_EPSILON],
@@ -232,10 +268,11 @@ export function csvFiscal(r: ResumenFiscal): string {
       fechaCorta(o.operation_date),
       o.cartera,
       o.symbol,
-      esVenta ? 'VENTA' : 'COMPRA',
-      fmtCantidadExacta(o.quantity),
-      numberFormat(Number(o.unit_price) / fOp, decimalesPrecio(Number(o.unit_price) / fOp), ',', ''),
-      dec((Number(o.quantity) * Number(o.unit_price)) / fOp),
+      esVenta ? 'VENTA' : o.type === 'TRANSFER' ? 'TRANSFERENCIA' : 'COMPRA',
+      fmtCantidadExacta(cantidadConSigno(o)),
+      // un traspaso no tiene precio ni importe: no se ha comprado ni vendido nada
+      o.type === 'TRANSFER' ? '' : numberFormat(Number(o.unit_price) / fOp, decimalesPrecio(Number(o.unit_price) / fOp), ',', ''),
+      o.type === 'TRANSFER' ? '' : dec((Number(o.quantity) * Number(o.unit_price)) / fOp),
       dec(Number(o.fees) / fOp),
       esVenta ? dec(beneficioFiscalVenta(o, r.lotes.get(Number(o.id)) ?? [])) : '',
       o.external_ref !== null ? 'Importado de wallet' : 'Manual',
